@@ -101,7 +101,39 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .topl{position:absolute;left:18px;top:18px;display:flex;gap:6px}
 .topl button{background:var(--panel);color:var(--ink);border:1.5px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 #panel{background:var(--panel);border-left:1px solid var(--line);padding:14px;overflow-y:auto}
-@media(max-width:980px){#s-game{grid-template-columns:1fr;height:auto}#mapwrap{height:72vh}#panel{border-left:0}}
+.phoneonly,#sheetHandle{display:none}
+@media(max-width:980px) and (min-width:761px){#s-game{grid-template-columns:1fr;height:auto}#mapwrap{height:72vh}#panel{border-left:0}}
+@media(max-width:760px){
+ #s-game{display:block;height:100dvh;overflow:hidden}
+ #mapwrap{position:fixed;inset:0;padding:0;bottom:30dvh}
+ #map{border-radius:0}
+ .zoom{right:10px;top:10px;gap:4px}.zoom button{width:40px;height:40px;font-size:20px}
+ .topl{left:10px;top:10px}
+ #panel{position:fixed;left:0;right:0;bottom:0;max-height:38dvh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.2);padding:4px 12px calc(10px + env(safe-area-inset-bottom));z-index:5;transition:max-height .25s}
+ #panel.open{max-height:82dvh}
+ #panel:not(.open) #pdetail{display:none}
+ #sheetHandle{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:30px;padding:4px;background:none;color:var(--mut);font-size:13px;font-weight:600}
+ #sheetHandle::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--line);position:absolute;top:6px;left:50%;transform:translateX(-50%)}
+ #sheetHandle{position:relative;padding-top:12px}
+ .phoneonly{display:flex}
+ #pstatus .deskonly{display:none}
+ .turn{font-size:19px;padding:7px 10px}
+ .dice{margin-top:6px;padding:4px 10px;gap:10px;font-size:14px}.die{font-size:34px}.sig{width:26px;height:26px}
+ #pstatus .btns{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px}
+ #pstatus .btns button{padding:8px 8px;font-size:14px}
+ #pstatus .hint{font-size:13px;margin-top:4px}
+ .qlocos{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:6px;padding-bottom:2px}
+ .qlocos button{flex:none;display:flex;align-items:center;gap:4px;padding:4px 8px;background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
+ .qlocos button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+ .qlocos svg{width:46px;height:18px}
+ .ovl{padding:8px;align-items:end}
+ .ovl .card{padding:18px;border-radius:16px;max-height:88dvh}
+ .ovl .btns{display:grid;grid-template-columns:1fr}
+ .ovl h2{font-size:26px}
+ .card{padding:18px}
+ .hero{padding:12px;place-items:start center}
+ #toast{bottom:auto;top:62px}
+}
 .turn{display:flex;align-items:center;gap:8px;font:600 22px "Barlow Condensed",sans-serif;padding:10px 12px;border-radius:10px;background:var(--blue);color:#fff}
 .turn .r{margin-left:auto;font-size:15px;opacity:.8}
 .sec{margin-top:14px}.sec h3{font-size:17px;color:var(--mut);margin-bottom:6px}
@@ -149,7 +181,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="topl"><button class="sm" id="g-menu">☰ Menü</button></div>
     <div class="zoom"><button id="z-in" aria-label="Nagyítás">+</button><button id="z-out" aria-label="Kicsinyítés">−</button><button id="z-fit" aria-label="Teljes térkép" style="font-size:16px">⤢</button></div>
   </div>
-  <aside id="panel"></aside>
+  <aside id="panel"><button id="sheetHandle" type="button">Részletek</button><div id="pstatus"></div><div id="pdetail"></div></aside>
 </section>
 
 <div id="smodal" class="ovl" hidden><div class="card" id="smbody"></div></div>
@@ -620,9 +652,13 @@ function placeLabels(){const boxes=[];const out={};
  return out;}
 
 let VIEW={x:0,y:0,w:1000,h:625};
-function resetView(){VIEW={x:10,y:15,w:980,h:612};applyView();}
+const mq=q=>!!(window.matchMedia&&window.matchMedia(q).matches);const isPhone=()=>mq('(max-width:760px)');
+const coarse=()=>mq('(pointer:coarse)');
+function asp(){const s=$('#map');const r=s&&s.getBoundingClientRect();return r&&r.width>50&&r.height>50?r.height/r.width:.625;}
+function fitBox(x0,y0,x1,y1,minW){const a=asp();let w=Math.max(x1-x0,(y1-y0)/a,minW||0);w=Math.min(1100,Math.max(150,w));VIEW={w,h:w*a,x:(x0+x1)/2-w/2,y:(y0+y1)/2-w*a/2};clampView();applyView();if(G)renderDyn();}
+function resetView(){fitBox(20,35,980,612);}
 function applyView(){const s=$('#map');if(s)s.setAttribute('viewBox',`${VIEW.x.toFixed(1)} ${VIEW.y.toFixed(1)} ${VIEW.w.toFixed(1)} ${VIEW.h.toFixed(1)}`);}
-function zoomAt(f,cx,cy){const nw=Math.min(1100,Math.max(150,VIEW.w*f));const k=nw/VIEW.w;VIEW.x=cx-(cx-VIEW.x)*k;VIEW.y=cy-(cy-VIEW.y)*k;VIEW.w=nw;VIEW.h=nw*.625;clampView();applyView();if(G)renderDyn();}
+function zoomAt(f,cx,cy){const nw=Math.min(1100,Math.max(150,VIEW.w*f));const k=nw/VIEW.w;VIEW.x=cx-(cx-VIEW.x)*k;VIEW.y=cy-(cy-VIEW.y)*k;VIEW.w=nw;VIEW.h=nw*asp();clampView();applyView();if(G)renderDyn();}
 function clampView(){VIEW.x=Math.min(1000-VIEW.w*.3,Math.max(-VIEW.w*.7,VIEW.x));VIEW.y=Math.min(625-VIEW.h*.3,Math.max(-VIEW.h*.7,VIEW.y));}
 function svgPt(e){const s=$('#map'),r=s.getBoundingClientRect();const sc=Math.max(VIEW.w/r.width,VIEW.h/r.height);
  const ox=(r.width*sc-VIEW.w)/2,oy=(r.height*sc-VIEW.h)/2;return [VIEW.x+(e.clientX-r.left)*sc-ox,VIEW.y+(e.clientY-r.top)*sc-oy,sc];}
@@ -657,7 +693,7 @@ function renderDyn(){const g=$('#dyn');if(!g||!G)return;let h='';const at={};con
  G.locos.forEach(L=>{const p=posOf(L);if(p.s)push(p.s,{l:L});else{const [x,y]=edgeXY(p);h+=unitHTML(L,x,y,p);}});
  for(const s in at)at[s].forEach((u,k)=>{const [x,y]=SP[s],[dx,dy]=SLOTS[k%SLOTS.length];h+=u.w?wagonHTML(u.w,x+dx,y+dy):unitHTML(u.l,x+dx,y+dy,{s});});
  const L=UI.sel!=null?locoById(UI.sel):null;
- UI.targets.forEach(r=>{let x,y,rr;if(r.pos.s){[x,y]=SP[r.pos.s];rr=13;}else{[x,y]=edgeXY(r.pos);rr=6.5;}
+ UI.targets.forEach(r=>{let x,y,rr;if(r.pos.s){[x,y]=SP[r.pos.s];rr=13;}else{[x,y]=edgeXY(r.pos);rr=coarse()?8.5:6.5;}
   const win=L&&L.train!=null&&r.pos.s===trainById(L.train).to;
   h+=`<circle class="target" data-k="${pkey(r.pos)}" cx="${x}" cy="${y}" r="${rr}" fill="${win?'rgba(242,183,5,.6)':'rgba(242,183,5,.32)'}" stroke="${win?'#b07d00':'#e0a800'}" stroke-width="${win?4:2.4}"><title>Ide lépek: ${esc(place(r.pos))}${win?' – CÉL!':''}</title></circle>`;});
  g.innerHTML=h;}
@@ -674,7 +710,7 @@ function unitHTML(L,x,y,pos){const p=G.players[L.o];const sc=unitScale();const c
  if(L.train!=null)body+=`<g transform="translate(${-half-10},0)">${wagonSVG(p.color)}</g>`;
  body+=locoSVG(L.type,p.color)+`</g>`;
  const sel=UI.sel===L.id?`<ellipse rx="${(half+(L.train!=null?20:0))*sc+6}" ry="${11*sc+6}" cx="${L.train!=null?-10*sc*face:0}" cy="${-2*sc}" fill="rgba(242,183,5,.35)" stroke="#f2b705" stroke-width="2.5"/>`:'';
- return `<g class="unit${click?' click':''}" data-l="${L.id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><title>${tt}</title>${sel}<g transform="scale(${sc})"><ellipse cx="0" cy="6.5" rx="${half}" ry="2.2" fill="rgba(0,0,0,.25)"/>${body}</g></g>`;}
+ return `<g class="unit${click?' click':''}" data-l="${L.id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><title>${tt}</title>${sel}<g transform="scale(${sc})"><rect x="${-half-20}" y="-16" width="${2*half+40}" height="26" fill="transparent"/><ellipse cx="0" cy="6.5" rx="${half}" ry="2.2" fill="rgba(0,0,0,.25)"/>${body}</g></g>`;}
 function wagonHTML(T,x,y){const p=G.players[T.o];const sc=unitScale();
  if(SET.icons==='simple')return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><title>${esc(p.name)} tehervonata</title><rect x="-6" y="-6" width="12" height="12" rx="2" fill="#fff" stroke="${p.color}" stroke-width="2.8"/><rect x="-2.5" y="-2.5" width="5" height="5" fill="${p.color}"/></g>`;
  return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${sc})"><title>${esc(p.name)} tehervonata (mozdony nélkül)</title><g transform="translate(-10,0)">${wagonSVG(p.color)}</g><g transform="translate(10,0)">${wagonSVG(p.color)}</g></g>`;}
@@ -711,8 +747,10 @@ function renderPanel(){const p=curP();const mine=canControl(G.cur);const cx=G.cf
  else if(G.phase==='action'){const n=myLocos(p).length;
   h+=`<div class="btns"><button data-a="roll" ${n?'':'disabled'}>Dobás és lépés</button><button data-a="order" ${n<G.cfg.maxLoco?'':'disabled'}>Mozdony rendelése</button><button class="ghost" data-a="end">Passz</button></div>`;
   h+=`<p class="hint">${n?'Dobj, és lépj egy mozdonyoddal – vagy rendelj új gépet (2 kockával, ez az egész kört elviszi).':'Még nincs mozdonyod: rendelj egyet! Előtte nézd meg a feladataidat és az útvonalakat.'}</p>`;}
- else if(G.phase==='choose')h+=`<p class="hint">Kattints egy mozdonyodra a térképen vagy a listában, majd egy sárgán villogó mezőre.</p><div class="btns"><button class="ghost" data-a="end">Kör vége lépés nélkül</button></div>`;
+ else if(G.phase==='choose'){h+=`<div class="btns qlocos phoneonly">${myLocos(p).map(L=>{const n=stepsFor(L);return `<button data-sel="${L.id}" class="${UI.sel===L.id?'on':''}" ${n>0?'':'disabled'}>${iconSVG(L.type,p.color)}<b>${L.type}</b> ${n}</button>`;}).join('')}<button class="ghost" data-a="end">Kör vége</button></div>`;
+  h+=`<p class="hint">${isPhone()?'Válassz mozdonyt, majd koppints egy sárga mezőre.':'Kattints egy mozdonyodra a térképen vagy a listában, majd egy sárgán villogó mezőre.'}</p><div class="btns deskonly"><button class="ghost" data-a="end">Kör vége lépés nélkül</button></div>`;}
  else h+=`<p class="hint">…</p>`;
+ const hs=h;h='';
  // saját lapok
  const meSeat=MODE==='local'?(mine?G.cur:-1):G.players.findIndex(x=>x.peer===NET.myPeer&&!x.ai);
  if(meSeat>=0&&!G.winner){const me=G.players[meSeat];
@@ -736,7 +774,17 @@ function renderPanel(){const p=curP();const mine=canControl(G.cur);const cx=G.cf
  h+=`<div class="sec"><h3>Napló</h3><div id="log">${G.log.map(([t,i])=>`<div><span class="dot" style="background:${G.players[i]?G.players[i].color:'#888'};width:9px;height:9px;border:0"></span> ${esc(t)}</div>`).join('')}</div></div>`;
  h+=`<div class="sec"><h3>Jelmagyarázat</h3>${legendHTML()}</div>`;
  h+=`<div class="btns sec"><button class="ghost sm" data-ui="rules">Szabályok</button><button class="ghost sm" data-ui="menu">Menü</button></div>`;
- $('#panel').innerHTML=h;}
+ $('#pstatus').innerHTML=hs;$('#pdetail').innerHTML=h;const sh=$('#sheetHandle');if(sh)sh.textContent=$('#panel').classList.contains('open')?'Bezárás':'Részletek: feladatok, mozdonyok, napló';syncLayout();autoFocus();}
+/* telefonon a térkép a lenti sáv fölött látszik */
+function syncLayout(){const mw=$('#mapwrap');if(!mw)return;let b='';if(isPhone()&&!$('#panel').classList.contains('open'))b=$('#panel').offsetHeight+'px';
+ if(isPhone()&&$('#panel').classList.contains('open'))return;
+ if(mw.style.bottom!==b){const cx=VIEW.x+VIEW.w/2,cy=VIEW.y+VIEW.h/2;mw.style.bottom=b;VIEW.h=VIEW.w*asp();VIEW.x=cx-VIEW.w/2;VIEW.y=cy-VIEW.h/2;applyView();}}
+window.addEventListener('resize',()=>{if(!G)return;syncLayout();const cx=VIEW.x+VIEW.w/2,cy=VIEW.y+VIEW.h/2;VIEW.h=VIEW.w*asp();VIEW.y=cy-VIEW.h/2;VIEW.x=cx-VIEW.w/2;applyView();});
+/* telefonon a saját kör elején a saját egységekre nagyít */
+let FOCUSKEY='';
+function autoFocus(){if(!isPhone()||!G||G.winner)return;const k=G.round+'.'+G.cur;if(k===FOCUSKEY||!canControl(G.cur)||G.phase!=='action')return;FOCUSKEY=k;
+ const pts=[...myLocos(curP()).map(L=>posXY(L.pos)),...G.trains.filter(t=>t.o===G.cur).map(t=>posXY(t.pos))];if(!pts.length)return;focusPts(pts);}
+function focusPts(pts){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const m=40;fitBox(Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m,Math.max(...ys)+m,300);}
 
 /* állapotból jövő ablakok (rendelés, problémakártya, győzelem) */
 let SMKEY='';
@@ -889,13 +937,14 @@ $('#st-back').onclick=()=>{LABELS=null;goMenu();};$('#st-reset').onclick=()=>{SE
 $('#g-menu').onclick=()=>showModal(`<h2>Menü</h2><p>${MODE==='local'?'A játék megmarad, a főmenüből folytathatod.':'Ha kilépsz, elhagyod a szobát'+(MODE==='host'?', és a játék a többieknek is véget ér.':'; a helyedet gép veszi át.')}</p>`,
  [{l:'Vissza a játékhoz',f:closeModal},{l:'Szabályok',c:'ghost',f:showRules},{l:'Kilépés a főmenübe',c:'ghost',f:()=>{closeModal();goMenu();}}]);
 $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.id==='sheetHandle'){const o=$('#panel').classList.toggle('open');b.textContent=o?'Bezárás':'Részletek';return;}
  if(b.dataset.a){const a={a:b.dataset.a};if(b.dataset.l)a.l=+b.dataset.l;act(a);return;}
  if(b.dataset.sel)return selectLoco(+b.dataset.sel);
  if(b.dataset.card)return showModal(locoCard(b.dataset.card,curP().color));
  const u=b.dataset.ui;if(u==='tasks'){UI.showTasks=!UI.showTasks;renderPanel();}else if(u==='rules')showRules();else if(u==='menu')goMenu();});
 function selectLoco(id){if(!G||G.phase!=='choose'||!canControl(G.cur))return;const L=locoById(id);if(!L||L.o!==G.cur)return;const n=stepsFor(L);
  if(n<=0){toast(L.pos.s&&G.roll.sig==='r'?'Vörös jelzés: erről az állomásról ebben a körben nem lehet kihaladni.':'Ez a mozdony ebben a körben nem léphet.');return;}
- UI.sel=id;UI.targets=reach(L,n);if(!UI.targets.length)toast('Ezzel a géppel most nincs szabad út (foglalt térköz, szembejövő vonat vagy tele az állomás).');renderDyn();renderPanel();}
+ UI.sel=id;UI.targets=reach(L,n);if(isPhone()){$('#panel').classList.remove('open');if(UI.targets.length)focusPts([posXY(L.pos),...UI.targets.map(r=>posXY(r.pos))]);}if(!UI.targets.length)toast('Ezzel a géppel most nincs szabad út (foglalt térköz, szembejövő vonat vagy tele az állomás).');renderDyn();renderPanel();}
 
 /* nagyítás és mozgatás */
 {const svg=$('#map');const pts=new Map();let drag=null,moved=false,pinch=null;
